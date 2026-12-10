@@ -1,20 +1,40 @@
 const groq = require("../config/groq");
 const { triageResponseSchema } = require("../validations/response.validation");
+const {
+  generateFixtureResponse,
+} = require("./fixture-triage.service");
+
+const createFallbackResponse = () => {
+  return {
+    category: "general_complaint",
+    severity: 3,
+    refund: {
+      approved: false,
+      amount: 0,
+      reason: "AI confidence was too low. Manual review is required.",
+    },
+    reply_draft:
+      "Thank you for contacting us. Our support team will review your concern and get back to you.",
+    needs_human: true,
+    confidence: 0,
+  };
+};
 
 const generateAITriage = async (ticket) => {
   if (!groq) {
     throw new Error("Groq API key is not configured.");
   }
 
-  const completion = await groq.chat.completions.create({
-    model: process.env.GROQ_MODEL,
+  let lastError;
 
-    temperature: 0.2,
-
-    response_format: {
-      type: "json_object",
-    },
-
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const completion = await groq.chat.completions.create({
+        model: process.env.GROQ_MODEL,
+        temperature: 0.2,
+        response_format: {
+          type: "json_object",
+        },
     messages: [
       {
         role: "system",
@@ -68,24 +88,37 @@ Important rules:
         content: JSON.stringify(ticket),
       },
     ],
-  });
+      });
 
-  const content = completion.choices[0].message.content;
+      const content = completion.choices[0].message.content;
+      const parsedResponse = JSON.parse(content);
 
-  const parsedResponse = JSON.parse(content);
+      const { error, value } = triageResponseSchema.validate(
+        parsedResponse,
+        { abortEarly: false }
+      );
 
-  const { error, value } = triageResponseSchema.validate(
-    parsedResponse,
-    {
-      abortEarly: false,
+ if (error) {
+  throw new Error("AI returned an invalid triage response.");
+}
+
+if (value.confidence < 0.5) {
+  return createFallbackResponse();
+}
+
+if (value.confidence < 0.8) {
+  value.needs_human = true;
+}
+
+return value;
+    } catch (error) {
+      lastError = error;
     }
-  );
-
-  if (error) {
-    throw new Error("AI returned an invalid triage response.");
   }
 
-  return value;
+console.error("AI triage failed. Switching to fixture mode.");
+
+return generateFixtureResponse(ticket);
 };
 
 module.exports = {
