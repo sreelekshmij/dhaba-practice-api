@@ -1,14 +1,22 @@
 const data = require("../../fixtures/dhaba_tickets.json");
 
 const {
-  generateFixtureResponse,
-} = require("./fixture-triage.service");
+  generateAITriage,
+} = require("./ai-triage.service");
 
-const ticket = data.tickets.find((item) => item.id === "T-1009");
-console.log("Ticket ID:", ticket);
+const testAITriage = async () => {
+  try {
+    const ticket = data.tickets.find(
+      (item) => item.id === "T-1001"
+    );
 
-const result = generateFixtureResponse(ticket);
+    const result = await generateAITriage(ticket);
 
-console.log("Ticket ID:", ticket.id);
-console.log("Triage result:");
-console.log(JSON.stringify(result, null, 2));
+    console.log("AI Triage Result:");
+    console.log(JSON.stringify(result, null, 2));
+  } catch (error) {
+    console.error("AI Triage Error:", error.message);
+  }
+};
+
+testAITriage();
