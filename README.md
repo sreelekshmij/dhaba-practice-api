@@ -86,7 +86,7 @@ Create a `.env` file in the project root.
 ```env
 PORT=8080
 AI_PROVIDER=groq
-GROQ_API_KEY=your_groq_api_key
+GROQ_API_KEY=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
 GROQ_MODEL=openai/gpt-oss-20b
 ```
 
