@@ -21,6 +21,10 @@ const createFallbackResponse = () => {
 };
 
 const generateAITriage = async (ticket) => {
+  if (process.env.AI_PROVIDER === "fixture") {
+    console.log("Using fixture mode.");
+    return generateFixtureResponse(ticket);
+  }
   if (!groq) {
     throw new Error("Groq API key is not configured.");
   }

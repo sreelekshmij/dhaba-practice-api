@@ -42,6 +42,24 @@ const authorizeRefund = (ticket) => {
   };
 };
 
+const applyRefundAuthorization = (ticket, triageResponse) => {
+  const refundDecision = authorizeRefund(ticket);
+
+  return {
+    ...triageResponse,
+
+    refund: {
+      approved: refundDecision.approved,
+      amount: refundDecision.amount,
+      reason: refundDecision.reason,
+    },
+
+    needs_human:
+      triageResponse.needs_human || refundDecision.needs_human,
+  };
+};
+
 module.exports = {
   authorizeRefund,
+  applyRefundAuthorization,
 };
